@@ -29,4 +29,4 @@ MiSound 图形均衡器从其私有偏好读取曲线，底层音效参数改变
 | src/mi14/audiofx/eqpage/PageSyncRunner.java | 主动系统页面同步 |
 | validation/ | 离线测试与发布检查 |
 
-系统接口依赖具体固件，不以取消检查来扩展适配。新增机型应独立验证权限、归因、参数、路由和生命周期。
+系统接口依赖具体固件。PlatformSupport 统一 Android 16/17 与 houji 的运行范围，RuntimeApi 在身份初始化与方案写入前检查核心接口签名；仍需真实权限、参数、路由和生命周期检查。双后端选择不再依赖旧固件指纹，指纹仅用于历史 getter 例外及页面证据。PageSyncSupport 在界面与服务中提前拦截未知页面版本，PageSyncRunner 仍独立核验。

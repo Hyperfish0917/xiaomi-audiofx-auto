@@ -31,7 +31,7 @@ for p in paths:
     allowed=name in approved_root or (
         rel.parts[0] in {'src','res','build-tools','validation','docs','.github'}
         and p.suffix in {'.java','.xml','.py','.md','.yml','.yaml'}
-    ) or name in {'downloads/AudioFxAuto_v64.apk','downloads/SHA256SUMS.txt','LICENSES/Apache-2.0.txt'}
+    ) or name in {'downloads/AudioFxAuto_v64.apk','downloads/AudioFxAuto_v65.apk','downloads/SHA256SUMS.txt','LICENSES/Apache-2.0.txt'}
     if not allowed:errors.append((name,'not_in_publication_allowlist'));continue
     if name.endswith('.apk'):
         with zipfile.ZipFile(p) as apk:

@@ -53,10 +53,10 @@ if args.keystore:
     key=Path(args.keystore).expanduser().resolve()
     if not key.is_file():raise SystemExit('Specified keystore does not exist')
     run(['java','-jar',TOOLS/'ecj.jar','-8','-classpath',TOOLS/'apksig.jar','-d',BUILD/'signer',ROOT/'build-tools/SignApk.java'])
-    apk=dist/'AudioFxAuto_v64.apk'
+    apk=dist/'AudioFxAuto_v65.apk'
     run(['java','-cp',os.pathsep.join([str(BUILD/'signer'),str(TOOLS/'apksig.jar')]),'SignApk',key,unsigned,apk])
 else:
-    apk=dist/'AudioFxAuto_v64-unsigned.apk';shutil.copyfile(unsigned,apk)
+    apk=dist/'AudioFxAuto_v65-unsigned.apk';shutil.copyfile(unsigned,apk)
     print('UNSIGNED: not installable until signed with your own key. See docs/BUILD.md.')
 print('APK:',apk)
 print('SHA256:',hashlib.sha256(apk.read_bytes()).hexdigest())

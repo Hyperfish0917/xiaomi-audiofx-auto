@@ -106,7 +106,7 @@ public final class MonitorService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         args = new Shizuku.UserServiceArgs(new ComponentName(this, EffectUserService.class))
-                .tag("mi14-audiofx-runner").version(10).daemon(false).processNameSuffix("audiofx");
+                .tag("mi14-audiofx-runner").version(11).daemon(false).processNameSuffix("audiofx");
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(
                 new NotificationChannel("audiofx", "音效自动切换", NotificationManager.IMPORTANCE_LOW));
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
@@ -173,6 +173,11 @@ public final class MonitorService extends Service {
         if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
             status("需要附近设备权限"); stopSelf(); return START_NOT_STICKY;
         }
+        if (!mi14.audiofx.PlatformSupport.supportsRuntime(android.os.Build.VERSION.SDK_INT, android.os.Build.DEVICE)) {
+            status("此版本适用于小米 14 / Android 16、17");
+            getSharedPreferences(PREFS, 0).edit().putBoolean("enabled", false).apply();
+            stopSelf(); return START_NOT_STICKY;
+        }
         boolean wasEnabled = enabled; enabled = true;
         try {
             startForeground(14, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
@@ -231,7 +236,7 @@ public final class MonitorService extends Service {
     }
     private void startPageSync(Intent intent){
         android.os.ResultReceiver ack=intent.getParcelableExtra("reply",android.os.ResultReceiver.class);
-        String message=null;
+        String message=PageSyncSupport.unavailableReason(this);
         if(!enabled||remote==null)message="请先开启自动切换，等待控制服务连接";
         else if(busy||pending||main.hasCallbacks(scheduled))message="正在切换音效，请稍后再同步系统页面";
         final mi14.audiofx.eqpage.PageSyncRequest request;
