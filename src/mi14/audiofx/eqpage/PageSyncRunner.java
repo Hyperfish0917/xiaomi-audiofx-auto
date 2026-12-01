@@ -27,7 +27,6 @@ import java.util.List;
 /** Explicit foreground page sync. The native background EQ runner stays separate. */
 public final class PageSyncRunner {
     private static final String PKG = "com.miui.misound";
-    private static final String FINGERPRINT = "Xiaomi/houji/houji:16/BP2A.250605.031.A3/OS3.0.307.0.WNCCNXM:user/release-keys";
     private static PageSyncRequest request;
     private static boolean identityReady;
     private static final long START = System.nanoTime();
@@ -216,7 +215,7 @@ public final class PageSyncRunner {
                 Runtime.getRuntime().halt(70);
             }
         });
-        out("PAGE_RUNNER", "AFX_PAGE_V64"); out("PID", Process.myPid());
+        out("PAGE_RUNNER", "AFX_PAGE_V65"); out("PID", Process.myPid());
         Thread deadline = new Thread(new Runnable() {
             @Override public void run() {
                 try { Thread.sleep(35000); } catch (InterruptedException e) { return; }
@@ -231,8 +230,9 @@ public final class PageSyncRunner {
             while((n=System.in.read(bytes))!=-1){input.write(bytes,0,n);require(input.size()<=60000,"REQUEST_TOO_LARGE");}
             request=PageSyncRequest.parse(new String(input.toByteArray(),StandardCharsets.UTF_8));
             stage("IDENTITY"); out("UID", Process.myUid()); out("SDK", Build.VERSION.SDK_INT);
-            require(Process.myUid() == 2000 && Build.VERSION.SDK_INT == 36, "REQUIRES_SHELL_UID_2000_ANDROID_16");
-            require(FINGERPRINT.equals(Build.FINGERPRINT), "UNSUPPORTED_FIRMWARE");
+            mi14.audiofx.PlatformSupport.requireShell(Process.myUid(), Build.VERSION.SDK_INT, Build.DEVICE);
+            require(mi14.audiofx.PlatformSupport.supportsPageFirmware(Build.VERSION.SDK_INT, Build.DEVICE, Build.FINGERPRINT),
+                "PAGE_FIRMWARE_NOT_VALIDATED; native auto switching is independent");
             stage("MAIN_LOOPER"); if (Looper.getMainLooper() == null) Looper.prepareMainLooper();
             stage("PAGE_SHELL_IDENTITY");NativeProbe.preparePageIdentity();identityReady=true;
             NativeProbe.guardPageRoute(request.key);
@@ -242,8 +242,7 @@ public final class PageSyncRunner {
             require(ActivityManager.getCurrentUser() == 0, "REQUIRES_PRIMARY_USER");
             IPackageManager packages = IPackageManager.Stub.asInterface(ServiceManager.getService("package"));
             PackageInfo info = packages.getPackageInfo(PKG, 0L, 0);
-            require(info != null && info.getLongVersionCode() == 260507L
-                && "15-3.2-3-20260507".equals(info.versionName), "UNSUPPORTED_MISOUND_VERSION");
+            require(info != null && mi14.audiofx.PlatformSupport.supportsPageComponent(info.getLongVersionCode(), info.versionName), "UNSUPPORTED_MISOUND_VERSION");
             out("MISOUND_VERSION", info.versionName);
             stage("POWER_AND_WINDOW_SERVICES");
             power = IPowerManager.Stub.asInterface(ServiceManager.getService("power"));

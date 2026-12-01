@@ -96,7 +96,8 @@ public final class NativeProbe {
 
     /** Read-only helpers for the separate, explicit foreground page process. */
     public static void preparePageIdentity() throws Exception {
-        if(Process.myUid()!=2000||Build.VERSION.SDK_INT!=36)throw new SecurityException("Require shell / Android 16");
+        PlatformSupport.requireShell(Process.myUid(),Build.VERSION.SDK_INT,Build.DEVICE);
+        new RuntimeApi(NativeProbe.class.getClassLoader()).identity();
         if(context!=null)throw new IllegalStateException("Page identity already initialized");
         identity();
     }
@@ -573,18 +574,9 @@ public final class NativeProbe {
 
     private static ApplyStages.EqStatus observeEq(String phase) throws Exception {
         if(!manageEq)return ApplyStages.EqStatus.SKIPPED;
-        if(knownMiSoundReadUnsupported()) {
-            StockEq.Result result=StockEq.observe(dolbyPort(),miPort(),eqPercent,false,phase);
-            reportEq(phase,result);return result.status();
-        }
-        // Retain the V6.2 single-engine behavior outside the exact target firmware.
-        boolean matched;
-        if("misound".equals(rule.effect)) {
-            float[] actual=MiSoundEq.readAll(miPort());out(phase+".eq.misound",Arrays.toString(actual));
-            matched=MiSoundEq.matches(actual,EqMath.miSound(eqPercent));
-        } else matched=DolbyEq.matches(dolbyPort(),eqPercent,phase);
-        if(!matched)out("eq.drift","DETECTED");
-        return matched?ApplyStages.EqStatus.VERIFIED:ApplyStages.EqStatus.FAILED;
+        StockEq.Result result=StockEq.observe(dolbyPort(),miPort(),eqPercent,
+            PlatformSupport.miSoundReadSupported(Build.FINGERPRINT),phase);
+        reportEq(phase,result);return result.status();
     }
 
     private static DolbyEq.Port dolbyPort() {
@@ -606,32 +598,17 @@ public final class NativeProbe {
         };
     }
 
-    private static boolean knownMiSoundReadUnsupported() {
-        // V6.1 phone evidence: exact original 10-byte getLevel is rejected with -4.
-        // Do not generalize this to a different firmware or rerun that failed experiment.
-        return "Xiaomi/houji/houji:16/BP2A.250605.031.A3/OS3.0.307.0.WNCCNXM:user/release-keys".equals(Build.FINGERPRINT);
-    }
-
     private static ApplyStages.EqStatus applyEq() throws Exception {
         if(!manageEq) {
             out("eq.scope","none".equals(rule.effect)?"BYPASSED_ORIGINAL":"KEEP_EXISTING");
             return ApplyStages.EqStatus.SKIPPED;
         }
-        // The failed Spatializer experiment was GET parameter 257 (-2), not proof about SET.
-        // This candidate does not use either operation; it follows the two stock EQ paths.
-        if(!"houji".equals(Build.DEVICE))throw new UnsupportedOperationException("EQ mapping validated only for houji");
-        if(knownMiSoundReadUnsupported()) {
-            out("eq.scope","STOCK_DUAL_PARAMETERS_CANDIDATE; engine enable states unchanged by EQ");
-            StockEq.Result result=StockEq.apply(dolbyPort(),miPort(),eqPercent,false);
-            eqChanged=result.changed();reportEq("apply",result);return result.status();
-        }
-        out("eq.scope","V62_SINGLE_ENGINE_FALLBACK; firmware differs from target");
-        if("misound".equals(rule.effect)) {
-            MiSoundEq.Result result=MiSoundEq.apply(miPort(),eqPercent,!knownMiSoundReadUnsupported());eqChanged=result.changed;
-            return result.status;
-        }
-        eqChanged=DolbyEq.apply(dolbyPort(),eqPercent);
-        return ApplyStages.EqStatus.VERIFIED;
+        // Backend selection is independent of the fingerprint-specific getter exception.
+        // No Spatializer parameter 257 reads/writes or engine enable changes are added here.
+        out("eq.scope","STOCK_DUAL_PARAMETERS; engine enable states unchanged by EQ");
+        StockEq.Result result=StockEq.apply(dolbyPort(),miPort(),eqPercent,
+            PlatformSupport.miSoundReadSupported(Build.FINGERPRINT));
+        eqChanged=result.changed();reportEq("apply",result);return result.status();
     }
 
     private static void commitEffects() throws Exception {
@@ -693,8 +670,16 @@ public final class NativeProbe {
         out("pid", Process.myPid());
         out("sdk", Build.VERSION.SDK_INT);
         out("build", Build.DISPLAY);
-        if (Process.myUid() != 2000 || Build.VERSION.SDK_INT != 36) {
-            throw new SecurityException("Require shell UID 2000 and API 36");
+        out("device", Build.DEVICE);
+        out("fingerprint", Build.FINGERPRINT);
+        PlatformSupport.requireShell(Process.myUid(), Build.VERSION.SDK_INT, Build.DEVICE);
+        try {
+            RuntimeApi api = new RuntimeApi(NativeProbe.class.getClassLoader());
+            api.identity(); api.effects();
+            out("compatibility.signatures", "MATCH; permissions, DSP behavior and listening still require runtime verification");
+        } catch (ReflectiveOperationException | LinkageError e) {
+            out("compatibility.ERROR", e.toString());
+            throw new IllegalStateException("System audio API changed; no profile writes attempted", e);
         }
         if (SystemProperties.getBoolean("ro.vendor.audio.fweffect", false)) {
             throw new IllegalStateException("Unexpected framework observer mode");
@@ -829,7 +814,7 @@ public final class NativeProbe {
     }
 
     public static void main(String[] args) {
-        out("probe", "AFX_AUTO_V64");
+        out("probe", "AFX_AUTO_V65");
         if(args.length!=1||!("auto".equals(args[0])||"verify".equals(args[0]))) {out("usage","auto or verify; JSON configuration on stdin");System.exit(3);}
         verifyOnly="verify".equals(args[0]);mode=args[0];automatic=true;out("mode",mode);out("RUN_KIND",verifyOnly?"VERIFY_ONLY":"APPLY");
         Thread watchdog = new Thread(new Runnable() {

@@ -2,11 +2,11 @@
 
 **连接不同蓝牙设备，自动换上对应的音效和 EQ；断开蓝牙，自动恢复手机外放方案。**
 
-适配 **小米 14 · 澎湃 OS 3 · Android 16**，通过 **Shizuku** 工作，**无需 Root**。音效切换可在锁屏、熄屏时进行。
+面向 **小米 14 / houji · Android 16、17**，通过 **Shizuku** 工作，**无需 Root**。V6.5 新增 Android 17 运行兼容路径；新固件的听感、蓝牙与锁屏/熄屏切换仍待真机验证。
 
 Automatic per-device sound effects and EQ for Xiaomi 14 / HyperOS 3, powered by Shizuku without root.
 
-**[下载 V6.4 APK](downloads/AudioFxAuto_v64.apk?raw=true)** · [安装与使用](docs/USAGE.md) · [自行构建](docs/BUILD.md) · [隐私说明](PRIVACY.md)
+**[下载 V6.5 Android 17 兼容测试 APK](downloads/AudioFxAuto_v65.apk?raw=true)** · [升级与验收](docs/ANDROID17.md) · [原 V6.4](downloads/AudioFxAuto_v64.apk?raw=true) · [安装与使用](docs/USAGE.md) · [自行构建](docs/BUILD.md) · [隐私说明](PRIVACY.md)
 
 ## 它解决什么问题？
 
@@ -38,7 +38,7 @@ Automatic per-device sound effects and EQ for Xiaomi 14 / HyperOS 3, powered by 
 | 音效、沉浸声、EQ 实际听感随设备切换 | 自动 | 不需要 |
 | 系统设置里的 EQ 滑杆显示当前预设 | 点击“同步到系统均衡器” | 需要解锁亮屏 |
 
-**V6.4 的系统页面同步需要主动点击。** 后台切换不会弹出系统页面，系统滑杆显示最近一次同步的曲线。直接从系统设置打开 EQ 页，可能重新应用系统自己保存的曲线。
+**系统页面同步需要主动点击，且仅支持已验证的 Android 16 固件。Android 17 暂不打开或触摸系统 EQ 页面；App 内 EQ 与自动切换使用独立通路。** 后台切换不会弹出系统页面，系统滑杆显示最近一次同步的曲线。直接从系统设置打开 EQ 页，可能重新应用系统自己保存的曲线。
 
 ## 安装前看这里
 
@@ -47,13 +47,13 @@ Automatic per-device sound effects and EQ for Xiaomi 14 / HyperOS 3, powered by 
 | 项目 | 当前适配范围 |
 | --- | --- |
 | 手机 | 小米 14，设备代号 houji |
-| Android | Android 16 / API 36 |
+| Android | Android 16 / API 36；Android 17 / API 37 为兼容测试路径 |
 | 系统 | 澎湃 OS 3；已验证固件 OS3.0.307.0.WNCCNXM |
 | 系统音效组件 | MiSound 15-3.2-3-20260507 |
 | Shizuku | 13 或更新版本，以无线调试 / ADB 的 shell 模式启动 |
 | Root | 不需要；本项目不使用 root 模式的 Shizuku |
 
-系统页面同步有精确版本检查，其他固件可能被拒绝；其他机型或系统版本没有兼容性承诺。
+系统页面同步有精确版本检查，其他固件会在打开页面前被拒绝。Android 17 启动时检查核心私有接口签名，匹配不等于真机验证通过；其他机型和未来系统不放开。
 
 ## 三步开始
 
@@ -78,13 +78,13 @@ Automatic per-device sound effects and EQ for Xiaomi 14 / HyperOS 3, powered by 
 
 ## 版本与验证
 
-当前版本：**0.6.4-test（V6.4）**。适配设备上已反馈主要功能正常，包括系统 EQ 页面同步；没有覆盖所有固件、蓝牙设备或使用场景。
+当前版本：**0.6.5-test（V6.5）**。已完成本地构建、回归测试与新旧 APK 同证书核验，Android 17 真机验收待完成。原 V6.4 在 Android 16 适配设备上已有功能正常的用户反馈，不能迁移为 Android 17 的验证结论。
 
-项目附带 93 项音效策略/持久化断言、33 项页面请求/稳定性断言和 10,160 项触摸数学断言。离线测试不代替真实手机、系统音效或锁屏生命周期测试。见 [更新记录](CHANGELOG.md)。
+项目附带 93 项音效策略/持久化断言、32 项兼容性断言、33 项页面请求/稳定性断言和 10,160 项触摸数学断言，另检查旧框架的身份接口签名。离线测试不代替真实手机、系统音效或锁屏生命周期测试。见 [更新记录](CHANGELOG.md)。
 
 ## 开发
 
-Java 17+、Python 3、Linux x86_64；使用锁定版本和 SHA-256 的独立构建工具，不依赖 Gradle。
+构建需 Java 17+、Python 3、Linux x86_64；完整测试需 Java 21+（用于加载锁定的框架类）；使用锁定版本和 SHA-256 的独立构建工具，不依赖 Gradle。
 
 ```sh
 python3 build.py

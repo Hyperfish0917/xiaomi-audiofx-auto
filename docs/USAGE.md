@@ -2,13 +2,13 @@
 
 ## 准备
 
-当前适配小米 14、Android 16、澎湃 OS 3。系统页面同步限定 OS3.0.307.0.WNCCNXM 和 MiSound 15-3.2-3-20260507。其他版本可能无法工作。
+V6.5 面向小米 14 / houji 的 Android 16、17。Android 17 为待真机验收的兼容测试版，先阅读 [升级与验收](ANDROID17.md)。系统页面同步仍限定原 Android 16 的 OS3.0.307.0.WNCCNXM 和 MiSound 15-3.2-3-20260507；Android 17 暂不启用该页面功能。
 
 先按 [Shizuku 官方说明](https://shizuku.rikka.app/guide/setup/)使用无线调试或电脑 ADB 启动 Shizuku。App 要求 shell 模式，UID 2000，不使用 root 模式。
 
 ## 安装和授权
 
-1. 下载仓库 downloads 下的 AudioFxAuto_v64.apk 并安装。
+1. 下载仓库 downloads 下的 AudioFxAuto_v65.apk 并安装。
 2. 已装旧版时，先停止自动切换，再覆盖安装；保留应用数据。
 3. 打开 App，授予 Shizuku、附近设备和通知权限。
 4. 开启“自动切换”，等待状态显示已连接控制服务、已识别输出。
@@ -19,7 +19,7 @@
 如用电脑安装，将 APK 放在当前目录，手机已授权该电脑的 ADB 后执行：
 
 ```sh
-adb install -r AudioFxAuto_v64.apk
+adb install -r AudioFxAuto_v65.apk
 adb shell am start -n dev.mi14.audiofxauto/.MainActivity
 ```
 
@@ -44,6 +44,8 @@ adb shell am start -n dev.mi14.audiofxauto/.MainActivity
 
 ## 同步系统图形均衡器
 
+以下仅适用于已验证的 Android 16 固件。Android 17 上点击会提示尚未适配，不打开系统页面。
+
 1. 暂停音乐，保持手机解锁亮屏、设备连接不变。
 2. 在 App 的“均衡器”或“设置”中点“同步到系统均衡器”。
 3. 核对设备及预设，点击“开始同步”。
@@ -63,7 +65,7 @@ adb shell am start -n dev.mi14.audiofxauto/.MainActivity
 ## 常见问题
 
 **声音变了，系统滑杆没有变？**
-底层 EQ 与系统页面私有配置不同。使用主动同步按钮；本版没有后台自动刷新系统滑杆。
+底层 EQ 与系统页面私有配置不同。已验证的 Android 16 固件可使用主动同步按钮；Android 17 的页面功能待适配。本版没有后台自动刷新系统滑杆。
 
 **显示“小米 EQ 无法读回确认”？**
 该固件的一条读取接口不可用。App 保守报告已发送但未确认，不代表听感一定无效，也不等于读回验证通过。
